@@ -87,6 +87,27 @@ describe('room lifecycle', () => {
     socket.close(1000);
   });
 
+  it.each(['kawaii', 'compact-oval'] as const)('broadcasts surprised avatars with %s eyes', async eyes => {
+    const avatar: AvatarConfig = {
+      version: 1,
+      hair: 'compact',
+      hairColor: 'charcoal',
+      skin: 'warm',
+      eyes,
+      expression: 'surprised',
+      prop: 'none',
+    };
+    const session = await create();
+    const socket = (await connect(session)).webSocket!;
+    socket.accept();
+    await nextSnapshot(socket);
+
+    const update = nextSnapshot(socket);
+    expect((await post(`/rooms/${session.room.code}/join`, 'Guest', avatar)).status).toBe(201);
+    expect((await update).room.players[1]).toMatchObject({ nickname: 'Guest', avatar });
+    socket.close(1000);
+  });
+
   it('joins by lowercase code and rejects duplicate nicknames and full rooms', async () => {
     const session = await create();
     const path = `/rooms/${session.room.code.toLowerCase()}/join`;
